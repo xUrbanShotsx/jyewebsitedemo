@@ -34,7 +34,7 @@
     const obj = { v: 0 };
     gsap.to(obj, { v: +el.dataset.count, duration: 1.6, ease: 'power2.out',
       scrollTrigger: { trigger: el, start: 'top 90%', once: true },
-      onUpdate: () => (el.textContent = Math.round(obj.v)) });
+      onUpdate: () => (el.textContent = Math.round(obj.v) + (el.dataset.suffix || '')) });
   });
 
   // Stacked project cards: previous card scales back as the next one covers it
@@ -62,7 +62,7 @@
       const x = Math.pow(Math.random(), 1.6) * W * 0.8;
       const y = Math.pow(Math.random(), 1.2) * H;
       return { x, y, ox: x, oy: y, vx: 0, vy: 0, r: Math.random() * 1.2 + 0.6,
-               c: Math.random() < 0.8 ? '#d4ff3f' : '#ffffff' };
+               c: Math.random() < 0.8 ? '#3fc8ff' : '#ffffff' };
     });
   }
 
@@ -94,4 +94,34 @@
   build();
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) frame();
   else frame();
+
+  // Testimonial carousel (auto-advances, pauses on hover, dots to jump)
+  const quotes = [...document.querySelectorAll('#carousel .quote')];
+  const dotsEl = document.getElementById('dots');
+  let cur = 0, timer;
+  const dotBtns = quotes.map((_, i) => {
+    const b = document.createElement('button');
+    b.setAttribute('aria-label', 'Show review ' + (i + 1));
+    b.addEventListener('click', () => { show(i); restart(); });
+    dotsEl.appendChild(b);
+    return b;
+  });
+  function show(i) {
+    cur = (i + quotes.length) % quotes.length;
+    quotes.forEach((q, n) => q.classList.toggle('active', n === cur));
+    dotBtns.forEach((b, n) => b.classList.toggle('on', n === cur));
+  }
+  function restart() { clearInterval(timer); timer = setInterval(() => show(cur + 1), 6000); }
+  const car = document.getElementById('carousel');
+  car.addEventListener('mouseenter', () => clearInterval(timer));
+  car.addEventListener('mouseleave', restart);
+  show(0); restart();
+
+  // Quote form: no backend yet, so open the visitor's email app with the details filled in
+  document.getElementById('quoteForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const body = `Name: ${f.get('name')}\nPhone: ${f.get('phone')}\nSuburb: ${f.get('suburb')}\nService: ${f.get('service')}\n\n${f.get('message')}`;
+    location.href = 'mailto:hello@example.com.au?subject=' + encodeURIComponent('Quote request: ' + f.get('service')) + '&body=' + encodeURIComponent(body);
+  });
 })();
